@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="6" fill="#000000"/>
+  <!-- ember-lit blade -->
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4e0"/>
+      <stop offset="0.5" stop-color="#d4661a"/>
+      <stop offset="1" stop-color="#6b2400"/>
+    </linearGradient>
+  </defs>
+  <polygon points="16,4 18,9 17.2,24 16,26 14.8,24 14,9" fill="url(#b)"/>
+  <rect x="10.5" y="9" width="11" height="1.8" rx="0.9" fill="#9aa6b6"/>
+  <rect x="15.2" y="10.5" width="1.6" height="5" fill="#7c8694"/>
+  <circle cx="16" cy="16.4" r="1.5" fill="#c3ccd8"/>
+</svg>

@@ -1,0 +1,498 @@
+/* GAELWORX — Neo-Gaelic Brutalist. Anvil-black, ember, brushed steel. */
+
+:root {
+  --black: #000000;
+  --ember: #d4661a;
+  --ember-hot: #ff7a1a;
+  --crimson: #d11f1a; /* brand red — secondary accent (rules, hover) */
+  --steel: #c3ccd8;
+  --steel-dim: #7c8694;
+  --hot-white: #fff4e0;
+  --ink: #0a0908;
+
+  /* Display = Cinzel (Gaelic/Trajan caps serif). Body/UI = Space Grotesk. */
+  --display: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  --body: 'Space Grotesk', 'Helvetica Neue', Arial, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--black);
+  color: var(--steel);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* ============================ HERO ============================ */
+
+.forge-root {
+  position: relative;
+  width: 100%;
+  background: var(--black);
+}
+
+.forge-hero {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+}
+
+.forge-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.forge-canvas canvas {
+  display: block;
+}
+
+.forge-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* legibility floor so the headline always reads against the forge */
+.forge-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    62% 50% at 50% 58%,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.12) 45%,
+    rgba(0, 0, 0, 0) 70%
+  );
+  pointer-events: none;
+}
+
+.forge-overlay__center {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 0 6vw;
+  transform: translateY(8vh);
+}
+
+.forge-wordmark {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 0.9;
+  text-transform: uppercase;
+  font-size: clamp(3.4rem, 15vw, 12rem);
+  background: linear-gradient(180deg, var(--hot-white) 0%, #d8dee7 38%, #9aa6b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.8)) drop-shadow(0 0 38px rgba(212, 102, 26, 0.28));
+  will-change: transform, filter, letter-spacing, opacity;
+}
+
+.forge-tagline {
+  margin: 0.6rem 0 0;
+  font-family: var(--display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font-size: clamp(0.95rem, 2.5vw, 1.7rem);
+  color: var(--ember);
+  text-shadow: 0 0 18px rgba(212, 102, 26, 0.5);
+  padding-left: 0.24em;
+}
+
+.forge-sub {
+  margin: 1.5rem auto 0;
+  max-width: 36ch;
+  font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--steel-dim);
+  opacity: 0;
+}
+
+.forge-cta-wrap {
+  margin-top: 2.2rem;
+  pointer-events: auto;
+}
+
+.forge-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1.05rem 2.2rem;
+  border: 1px solid rgba(212, 102, 26, 0.55);
+  background: linear-gradient(180deg, rgba(40, 16, 4, 0.7), rgba(12, 6, 3, 0.7));
+  color: var(--hot-white);
+  font-family: var(--body);
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  font-size: clamp(0.82rem, 1.4vw, 1rem);
+  cursor: pointer;
+  border-radius: 2px;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  box-shadow: 0 0 0 0 rgba(212, 102, 26, 0), inset 0 0 22px rgba(212, 102, 26, 0.12);
+}
+
+.forge-cta:hover {
+  transform: translateY(-2px);
+  border-color: var(--ember-hot);
+  box-shadow: 0 12px 40px -10px rgba(255, 122, 26, 0.55), inset 0 0 30px rgba(255, 122, 26, 0.25);
+}
+
+.forge-cta__glow {
+  position: absolute;
+  inset: -40%;
+  background: radial-gradient(40% 60% at 50% 120%, rgba(255, 122, 26, 0.55), transparent 70%);
+  opacity: 0.6;
+  animation: emberPulse 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.forge-cta__label {
+  position: relative;
+  padding-left: 0.26em;
+}
+
+.forge-cta__arrow {
+  position: relative;
+  font-size: 1.1em;
+  animation: nudge 1.8s ease-in-out infinite;
+}
+
+@keyframes emberPulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+.forge-scrollhint {
+  position: absolute;
+  bottom: 2.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  opacity: 0;
+  color: var(--steel-dim);
+  pointer-events: none;
+}
+
+.forge-scrollhint__rule {
+  width: 1px;
+  height: 38px;
+  background: linear-gradient(180deg, transparent, var(--crimson) 60%, var(--ember));
+}
+
+.forge-scrollhint__text {
+  font-family: var(--body);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
+.forge-unmute {
+  position: absolute;
+  top: 1.4rem;
+  right: 1.4rem;
+  z-index: 3;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.9rem;
+  background: rgba(8, 6, 4, 0.55);
+  border: 1px solid rgba(124, 134, 148, 0.25);
+  border-radius: 100px;
+  color: var(--steel-dim);
+  font-family: var(--body);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.forge-unmute:hover {
+  color: var(--hot-white);
+  border-color: rgba(212, 102, 26, 0.6);
+}
+
+.forge-unmute__icon {
+  color: var(--ember);
+  font-size: 0.8rem;
+}
+
+/* ============================ RACK (ACT 5) ============================ */
+
+.rack-section {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  padding: 7vh 0 10vh;
+  background: linear-gradient(180deg, #000 0%, #050403 50%, #000 100%);
+}
+
+.rack-heading {
+  text-align: center;
+  padding: 0 6vw 1vh;
+}
+
+.rack-heading__eyebrow {
+  display: block;
+  font-family: var(--body);
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  font-size: 0.72rem;
+  color: var(--ember);
+  text-transform: uppercase;
+  margin-bottom: 1.2rem;
+  padding-left: 0.42em;
+}
+
+.rack-heading__title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  font-size: clamp(2rem, 6.5vw, 5rem);
+  color: var(--steel);
+}
+
+.rack-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 68vh;
+  min-height: 440px;
+}
+
+.rack-canvas-wrap canvas {
+  display: block;
+}
+
+/* drei <Html> label */
+.rack-label-wrap {
+  pointer-events: none;
+  user-select: none;
+}
+
+.rack-label {
+  --hue: var(--ember);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0.5;
+  transform: translateY(4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.rack-label.is-hot {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.rack-label__index {
+  font-family: var(--body);
+  font-weight: 500;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  color: var(--hue);
+}
+
+.rack-label__name {
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+  color: var(--steel);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--hue) 60%, transparent);
+}
+
+.rack-label.is-hot .rack-label__name {
+  color: var(--hot-white);
+}
+
+.rack-label__sub {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--steel-dim);
+  max-width: 22ch;
+  white-space: normal;
+}
+
+/* ============================ POSTER FALLBACK ============================ */
+
+.forge-poster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  overflow: hidden;
+  background: radial-gradient(60% 60% at 50% 45%, #140a04 0%, #000 70%);
+}
+
+.forge-poster .forge-overlay__center {
+  transform: none;
+}
+
+.forge-poster__blade {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60px;
+  height: 70vh;
+  transform: translate(-50%, -50%) rotate(8deg);
+  background: linear-gradient(180deg, #fff4e0, #aab4c2 30%, #5a6472 100%);
+  clip-path: polygon(50% 0, 64% 8%, 60% 92%, 50% 100%, 40% 92%, 36% 8%);
+  filter: drop-shadow(0 0 40px rgba(212, 102, 26, 0.35));
+  opacity: 0.5;
+}
+
+/* ============================ SERVICE PAGE ============================ */
+
+.service-page {
+  position: relative;
+  min-height: 100svh;
+  background: radial-gradient(70% 60% at 50% 0%, #140a04 0%, #000 60%);
+  padding: 8vh 6vw;
+}
+
+.service-back {
+  font-family: var(--body);
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--steel-dim);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.service-back:hover {
+  color: var(--ember);
+}
+
+.service-body {
+  max-width: 900px;
+  margin: 14vh auto 0;
+}
+
+.service-eyebrow {
+  display: block;
+  font-family: var(--body);
+  font-weight: 500;
+  letter-spacing: 0.42em;
+  font-size: 0.72rem;
+  color: var(--ember);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.service-title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.92;
+  font-size: clamp(2.6rem, 10vw, 8rem);
+  background: linear-gradient(180deg, var(--hot-white), #8b96a5);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.service-sub {
+  margin: 1rem 0 0;
+  font-size: 1.2rem;
+  color: var(--steel-dim);
+}
+
+.service-items {
+  list-style: none;
+  padding: 0;
+  margin: 2.4rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.service-item {
+  font-family: var(--body);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+  color: var(--steel);
+  padding: 0.7rem 1.2rem;
+  border: 1px solid rgba(212, 102, 26, 0.4);
+  border-radius: 2px;
+  background: rgba(40, 16, 4, 0.35);
+}
+
+.service-note {
+  margin: 3rem 0 0;
+  max-width: 52ch;
+  color: var(--steel-dim);
+  line-height: 1.6;
+}
+
+/* leva panel: keep it out of the way */
+@media (max-width: 720px) {
+  .forge-overlay__center {
+    transform: translateY(4vh);
+  }
+}

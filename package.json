@@ -1,0 +1,37 @@
+{
+  "name": "gaelworx-forge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "GAELWORX — The Forge. Cinematic Neo-Gaelic Brutalist hero: watch a sword get forged from molten metal to brushed steel.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "bake:sword": "node scripts/build-sword-glb.mjs",
+    "fetch:fonts": "node scripts/fetch-fonts.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "10.7.7",
+    "@react-three/fiber": "9.6.1",
+    "@react-three/postprocessing": "3.0.4",
+    "gsap": "3.15.0",
+    "leva": "0.10.1",
+    "postprocessing": "6.39.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-router-dom": "7.18.0",
+    "three": "0.184.0",
+    "three-custom-shader-material": "6.4.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.184.1",
+    "@vitejs/plugin-react": "6.0.3",
+    "playwright": "^1.61.1",
+    "typescript": "5.9.3",
+    "vite": "8.1.0"
+  }
+}

@@ -1,0 +1,126 @@
+// The GSAP master timeline — the director of ACTS 1–4. It tweens the forge
+// state singleton (read by the render loop) plus the headline DOM, then hands
+// off to scroll (ACT 5). Honors prefers-reduced-motion by snapping to the final
+// forged state.
+
+import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
+import gsap from 'gsap';
+
+import { forge, setForgeFinal, setForgeStart } from './forgeState';
+import { TIMING } from './config';
+
+export interface OverlayRefs {
+  wordmark: RefObject<HTMLHeadingElement | null>;
+  tagline: RefObject<HTMLParagraphElement | null>;
+  sub: RefObject<HTMLParagraphElement | null>;
+  cta: RefObject<HTMLDivElement | null>;
+  scrollHint: RefObject<HTMLDivElement | null>;
+}
+
+export interface ForgeTimelineOptions {
+  coolDuration?: number;
+  reducedMotion?: boolean;
+  onLockIn?: () => void;
+}
+
+export function useForgeTimeline(refs: OverlayRefs, opts: ForgeTimelineOptions = {}) {
+  const { coolDuration = TIMING.cool, reducedMotion = false, onLockIn } = opts;
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+
+  useEffect(() => {
+    const els = {
+      wordmark: refs.wordmark.current,
+      tagline: refs.tagline.current,
+      sub: refs.sub.current,
+      cta: refs.cta.current,
+      scrollHint: refs.scrollHint.current,
+    };
+    const overlay = [els.wordmark, els.tagline, els.sub, els.cta, els.scrollHint].filter(
+      Boolean,
+    ) as HTMLElement[];
+
+    // ---- reduced motion: skip the cinematic, present the forged result ----
+    if (reducedMotion) {
+      setForgeFinal();
+      gsap.set(overlay, { opacity: 1, y: 0, filter: 'blur(0px)', clearProps: 'transform' });
+      if (els.wordmark) gsap.set(els.wordmark, { letterSpacing: '0.06em' });
+      onLockIn?.();
+      return;
+    }
+
+    setForgeStart();
+    gsap.set(overlay, { opacity: 0 });
+    if (els.wordmark) gsap.set(els.wordmark, { y: 26, letterSpacing: '0.5em', filter: 'blur(14px)' });
+    if (els.tagline) gsap.set(els.tagline, { y: 18 });
+    if (els.sub) gsap.set(els.sub, { y: 14 });
+    if (els.cta) gsap.set(els.cta, { y: 14, scale: 0.96 });
+    if (els.scrollHint) gsap.set(els.scrollHint, { y: 8 });
+
+    const tl = gsap.timeline({ defaults: { ease: 'none' }, onComplete: () => onLockIn?.() });
+    tlRef.current = tl;
+
+    // ACT 1 — THE VOID: a single ember breathes in.
+    tl.to(forge, { emberPulse: 1, duration: TIMING.voidIn, ease: 'sine.inOut' }, 0);
+    tl.to(forge, { haze: 1, duration: 0.6 }, 0);
+
+    // ACT 2 — THE POUR: molten metal extrudes into the blade shape.
+    tl.to(
+      forge,
+      { bladeReveal: 1, duration: TIMING.pour, ease: 'power2.out' },
+      TIMING.voidIn,
+    );
+    tl.to(forge, { displace: 1, duration: 0.4 }, TIMING.voidIn); // hold full wobble
+
+    // ACT 3 — THE COOLING: the centerpiece. ~3s of weighty, eased cooling.
+    const coolStart = TIMING.voidIn + TIMING.pour;
+    tl.to(forge, { cool: 1, duration: coolDuration, ease: 'power2.inOut' }, coolStart);
+    tl.to(forge, { displace: 0, duration: coolDuration * 0.92, ease: 'power3.in' }, coolStart);
+    tl.to(forge, { haze: 0.22, duration: coolDuration, ease: 'power1.in' }, coolStart);
+
+    // ACT 4 — THE MARK: lock-in settle, spark burst, headline resolves.
+    const markStart = coolStart + coolDuration;
+    tl.to(forge, { settle: 1, duration: 0.5, ease: 'back.out(2.2)' }, markStart - 0.1);
+    tl.fromTo(
+      forge,
+      { spark: 0 },
+      { spark: 1, duration: 0.9, ease: 'power2.out' },
+      markStart - 0.05,
+    );
+    tl.to(forge, { haze: 0, duration: 1.0, ease: 'sine.out' }, markStart);
+
+    if (els.wordmark) {
+      tl.to(
+        els.wordmark,
+        {
+          opacity: 1,
+          y: 0,
+          letterSpacing: '0.06em',
+          filter: 'blur(0px)',
+          duration: 0.9,
+          ease: 'power3.out',
+        },
+        markStart,
+      );
+    }
+    if (els.tagline)
+      tl.to(els.tagline, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, markStart + 0.25);
+    if (els.sub)
+      tl.to(els.sub, { opacity: 0.86, y: 0, duration: 0.6, ease: 'power2.out' }, markStart + 0.45);
+    if (els.cta)
+      tl.to(
+        els.cta,
+        { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'back.out(1.7)' },
+        markStart + 0.6,
+      );
+    if (els.scrollHint)
+      tl.to(els.scrollHint, { opacity: 0.7, y: 0, duration: 0.6 }, markStart + 0.9);
+
+    return () => {
+      tl.kill();
+      tlRef.current = null;
+    };
+  }, [coolDuration, reducedMotion, refs.wordmark, refs.tagline, refs.sub, refs.cta, refs.scrollHint, onLockIn]);
+
+  return tlRef;
+}
