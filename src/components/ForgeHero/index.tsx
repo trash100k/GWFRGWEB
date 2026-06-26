@@ -1,9 +1,10 @@
-// GAELWORX — THE FORGE.
-// The single, self-contained hero experience. Everything else in this folder is
-// its private implementation; the rest of the app only imports <ForgeHero/>.
+// GAELWORX — THE FORGE. A scroll-driven 3D discovery.
 //
-// ACT 1 void → ACT 2 pour → ACT 3 cooling (the centerpiece) → ACT 4 mark →
-// ACT 5 rack (on scroll). 60fps target with graceful low-power + perf-fail
+// The whole forging is now *scrolljacked*: the hero pins and the visitor scrubs
+// the sequence by scrolling — ACT 1 void → ACT 2 pour → ACT 3 cooling → ACT 4
+// mark — while scroll-telling chapters, a parallax rune field and a chapter rail
+// give the descent depth. At the bottom waits THE FOUR MARKS: a puzzle menu the
+// visitor has to strike open. 60fps target with graceful low-power + perf-fail
 // fallbacks, and a no-WebGL2 static poster.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +13,10 @@ import { Leva } from 'leva';
 import { ForgeScene } from './ForgeScene';
 import { Overlay } from './Overlay';
 import { Rack } from './Rack';
+import { Chapters } from './Chapters';
+import { ParallaxField } from './ParallaxField';
+import { ScrollRail } from './ScrollRail';
+import { ScrollInvite } from './ScrollInvite';
 import { useForgeTimeline } from './useForgeTimeline';
 import type { OverlayRefs } from './useForgeTimeline';
 import { useForgeLeva } from './useForgeLeva';
@@ -73,18 +78,26 @@ export function ForgeHero() {
     scrollHint: useRef<HTMLDivElement>(null),
   };
 
-  useForgeTimeline(refs, { coolDuration: controls.coolDuration, reducedMotion: staticMode });
+  // scrolljack the forge: pin the hero and scrub the whole sequence by scroll.
+  const scrollOpts = useMemo(
+    () => (staticMode ? undefined : { triggerRef: heroSectionRef, lengthVh: 5, scrub: 1 as number }),
+    [staticMode],
+  );
 
-  // perf guard → static fallback. Last resort only: the heavy desktop stack can
-  // dip below 60 on a real laptop without being "broken", so only bail on truly
-  // unusable frame rates. (Skipped under reduced motion / no webgl2 / probe.)
+  useForgeTimeline(refs, {
+    coolDuration: controls.coolDuration,
+    reducedMotion: staticMode,
+    scroll: scrollOpts,
+  });
+
+  // perf guard → static fallback. Last resort only.
   useFpsGuard(webgl2 && !staticMode && !isProbe, useCallback(() => setFailed(true), []), {
     threshold: 22,
     warmupMs: 5000,
     sampleMs: 3000,
   });
 
-  // pause the hero canvas when scrolled away
+  // pause the hero canvas when scrolled away (it stays pinned through the forge)
   useEffect(() => {
     const el = heroSectionRef.current;
     if (!el) return;
@@ -117,7 +130,12 @@ export function ForgeHero() {
           <div className="forge-canvas">
             <ForgeScene low={low} frozen={staticMode} active={heroActive} />
           </div>
+
+          <ParallaxField low={low} staticMode={staticMode} />
+          <Chapters staticMode={staticMode} />
           <Overlay refs={refs} onCta={onCta} />
+          <ScrollInvite staticMode={staticMode} />
+          <ScrollRail staticMode={staticMode} />
         </section>
 
         <div ref={rackAnchorRef} />

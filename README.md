@@ -2,11 +2,23 @@
 
 > FOUR BRANCHES · ONE FORGE
 
-The signature GAELWORX hero: a directed, cinematic sequence where the visitor
-watches a sword get **forged from molten metal and cooled into brushed steel**,
-then scrolls to a **rack of four blades** — the four service branches. Built to
-stop a visitor cold. "Neo-Gaelic Brutalist": anvil-black void, one ember, real
-forged steel.
+A **scroll-driven 3D discovery**. The visitor doesn't watch the forge — they
+*work* it: the hero pins and the whole sequence is **scrolljacked**, so scrolling
+forges the blade from molten metal into brushed steel. Scroll-telling chapters,
+a parallax rune-field with real depth, and a chapter rail give the descent
+weight. At the bottom waits **THE FOUR MARKS**: a puzzle menu the visitor has to
+strike open. "Neo-Gaelic Brutalist": anvil-black void, one ember, real forged
+steel.
+
+## The discovery
+
+| Layer | What it does |
+| --- | --- |
+| **Scrolljack** | The hero pins; the forge timeline is *scrubbed by scroll* (GSAP ScrollTrigger). You forge the blade by descending. |
+| **Scroll-telling** | Four chapter captions (I–IV) crossfade through the acts, each with a parallax drift that reacts to the pointer. |
+| **Parallax depth** | Celtic rune-glyphs + ember dust float in front of the forge at different depths, separating near from far as you scroll and move the mouse. |
+| **Chapter rail** | A slim act index that fills and ignites node-by-node as you descend; click a node to jump to that act. |
+| **Puzzle menu** | The four branches sleep as dormant marks. *Strike* each (click) to wake it and reveal its name; wake all four to open the forge. |
 
 ## Run it
 
@@ -20,15 +32,19 @@ npm run build        # typecheck + production bundle
 npm run preview      # serve the build
 ```
 
-## The sequence
+## The sequence (now scrubbed by scroll)
 
-| Act | Beat | What happens |
+The same four acts, but the visitor scrubs them by scrolling through the pinned
+hero — there's no autoplay. The brand only resolves once they reach the bottom
+of the pin.
+
+| Act | Scroll | What happens |
 | --- | --- | --- |
-| 1 | **The Void** (0–2s) | Pitch black. A single ember breathes in. Heat-haze. |
-| 2 | **The Pour** (2–5s) | Molten metal extrudes into a blade — glowing, displaced, liquid. |
-| 3 | **The Cooling** (5–8s) | The centerpiece. ~3s of weighty cooling: white-hot → gold → ember → dark, liquid wobble resolving into crisp brushed PBR steel. |
-| 4 | **The Mark** (8–9.5s) | Blade locks to its hero pose, a spark bursts, the headline resolves. |
-| 5 | **The Rack** (scroll) | Four blades racked on the forge wall. Hover lights each rim + label; click routes to that service. |
+| I | **The Dark** (~0%) | Pitch black. A single ember breathes in. Heat-haze. "Scroll to forge." |
+| II | **The Pour** (~34%) | Molten metal extrudes into a blade — glowing, displaced, liquid. |
+| III | **The Cooling** (~62%) | The centerpiece: white-hot → gold → ember → dark, liquid wobble resolving into crisp brushed PBR steel. |
+| IV | **The Mark** (~90%) | Blade locks to its hero pose, a spark bursts, the headline resolves. |
+| — | **The Four Marks** (after the pin) | The puzzle menu. Strike each dormant mark to wake it and reveal a branch; wake all four to open the forge. |
 
 ## Stack
 
@@ -52,19 +68,24 @@ import { ForgeHero } from './components/ForgeHero';
 
 ```
 src/components/ForgeHero/
-  index.tsx          # public <ForgeHero/> — orchestrates everything
+  index.tsx          # public <ForgeHero/> — orchestrates the scroll-driven discovery
   ForgeScene.tsx     # canvas, camera, lights, fog, IBL environment
   Blade.tsx          # loads sword.glb (procedural fallback) + drives the cooling
   BladeMaterial.tsx  # CSM molten→steel material
   shaders.ts         # GLSL: noise, heat ramp, cooling front, fresnel rim
   textures.ts        # runtime-generated brushed steel maps (no asset files)
   Effects.tsx        # bloom (emissive-only) + heat-haze + vignette + grain
-  Rack.tsx           # ACT 5 — the four-blade rack + routing
+  useForgeTimeline.ts# the GSAP director — pins + scrubs ACTS I–IV by scroll
+  scrollBus.ts       # one rAF heartbeat: pushes scroll progress + pointer to the overlay
+  Chapters.tsx       # scroll-telling captions that crossfade + parallax through the acts
+  ParallaxField.tsx  # rune-glyph + ember-dust depth layers (parallax)
+  ScrollRail.tsx     # the chapter rail — fills + ignites as you descend
+  ScrollInvite.tsx   # "scroll to forge" opening invitation
+  Rack.tsx           # THE FOUR MARKS — the puzzle menu + routing
   Overlay.tsx        # headline / CTA / unmute (WebAudio forge rumble)
-  useForgeTimeline.ts# the GSAP director (ACTS 1–4)
-  forgeState.ts      # animated values read by the render loop
+  forgeState.ts      # animated values read by the render loop (incl. scroll progress)
   perf.ts            # WebGL2 + device-tier detection, FPS guard
-  config.ts          # brand copy, colours, the four branches
+  config.ts          # brand copy, colours, the four branches, chapters + puzzle copy
 ```
 
 ## Tuning

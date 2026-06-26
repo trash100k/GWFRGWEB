@@ -1,8 +1,14 @@
-// ACT 5 — THE RACK. The four branches are not cards: they are four blades
-// racked on the dark forge wall — even spacing, one consistent angle. Each
-// lights at its rim on hover (ember fresnel) and reveals its label; clicking a
-// blade routes to that service. A GSAP ScrollTrigger raises them into the rack
-// as the section scrolls in.
+// THE FOUR MARKS — the menu as a puzzle.
+//
+// The four branches don't arrive as a list. They sleep in the steel as dormant
+// blades, each showing only a cold Roman numeral. The visitor has to *strike*
+// each mark (click) to wake it: it flares, lifts, and reveals its true name.
+// Strike a woken mark again to enter that branch. Wake all four and the forge
+// opens — every blade holds a steady ember and the heading turns over.
+//
+// A GSAP ScrollTrigger still raises the blades into the rack as the section
+// scrolls in; the rim glow, strike-flare and solved pulse are all driven in the
+// render loop from per-blade state.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -16,13 +22,15 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 import { buildSwordGeometry } from './swordGeometry';
 import { makeBrushedTextures } from './textures';
-import { BRANCHES } from './config';
+import { BRANCHES, PUZZLE } from './config';
 import { FORGE } from './config';
 
 gsap.registerPlugin(ScrollTrigger);
 
 // scroll-driven entrance progress, read in the render loop
 const rackState = { reveal: 0 };
+
+const NUMERALS = ['I', 'II', 'III', 'IV'];
 
 const RACK_VERTEX = /* glsl */ `
 varying vec3 vN;
@@ -58,10 +66,13 @@ interface RackBladeProps {
   label: string;
   sub?: string;
   hue: string;
+  struck: boolean;
+  solvedAll: boolean;
   geometry: THREE.BufferGeometry;
   normalMap: THREE.Texture;
   roughMap: THREE.Texture;
-  onSelect: (slug: string) => void;
+  onStrike: (slug: string) => void;
+  onEnter: (slug: string) => void;
 }
 
 function RackBlade({
@@ -70,14 +81,19 @@ function RackBlade({
   label,
   sub,
   hue,
+  struck,
+  solvedAll,
   geometry,
   normalMap,
   roughMap,
-  onSelect,
+  onStrike,
+  onEnter,
 }: RackBladeProps) {
   const groupRef = useRef<THREE.Group>(null);
   const matRef = useRef<THREE.Material & { uniforms?: Record<string, THREE.IUniform> }>(null);
-  const glowRef = useRef(0);
+  const glowRef = useRef(0.06);
+  const flashRef = useRef(0);
+  const wasStruck = useRef(false);
   const [hovered, setHovered] = useState(false);
 
   const uniforms = useMemo(
@@ -92,10 +108,20 @@ function RackBlade({
   const normalScale = useMemo(() => new THREE.Vector2(0.5, 0.5), []);
   const x = POSITIONS_X[index];
 
-  useFrame((_, dt) => {
-    const target = hovered ? 1 : 0;
+  useFrame((state, dt) => {
+    // strike flare: punch on the frame this mark first wakes
+    if (struck && !wasStruck.current) {
+      wasStruck.current = true;
+      flashRef.current = 1;
+    }
+    flashRef.current = Math.max(0, flashRef.current - dt * 1.4);
+
+    // steady rim target by state
+    const t = state.clock.elapsedTime;
+    const solvedPulse = solvedAll ? 0.18 + 0.12 * Math.sin(t * 1.4 + index) : 0;
+    const target = solvedAll ? 0.92 + solvedPulse : struck ? 0.74 : hovered ? 0.42 : 0.06;
     glowRef.current += (target - glowRef.current) * Math.min(1, dt * 8);
-    uniforms.uGlow.value = glowRef.current;
+    uniforms.uGlow.value = glowRef.current + flashRef.current * 2.4;
 
     if (groupRef.current) {
       // staggered scroll entrance: rise + settle into the rack
@@ -103,12 +129,18 @@ function RackBlade({
       const eased = 1 - Math.pow(1 - r, 3);
       groupRef.current.position.y = -1.0 + eased * 1.0;
       groupRef.current.position.z = -1.4 + eased * 1.4;
-      const lift = hovered ? 0.12 : 0;
-      groupRef.current.position.x = x + (hovered ? Math.sign(x || 1) * 0.04 : 0);
+      // woken marks lift forward off the wall; the flare adds a little kick
+      const lift = (struck ? 0.16 : hovered ? 0.08 : 0) + flashRef.current * 0.1;
+      groupRef.current.position.x = x + (hovered || struck ? Math.sign(x || 1) * 0.04 : 0);
       groupRef.current.position.y += lift;
+      groupRef.current.position.z += struck ? 0.25 : 0;
       (groupRef.current.children[0] as THREE.Object3D).scale.setScalar(eased);
     }
   });
+
+  const awake = struck || solvedAll;
+  const base = solvedAll ? 'is-solved' : struck ? 'is-awake' : 'is-dormant';
+  const stateClass = `${base}${hovered ? ' is-hover' : ''}`;
 
   return (
     <group
@@ -125,7 +157,8 @@ function RackBlade({
       }}
       onClick={(e) => {
         e.stopPropagation();
-        onSelect(slug);
+        if (awake) onEnter(slug);
+        else onStrike(slug);
       }}
     >
       <mesh geometry={geometry} scale={0}>
@@ -146,18 +179,24 @@ function RackBlade({
         />
       </mesh>
 
-      <Html position={[0, -1.95, 0]} center distanceFactor={9} className="rack-label-wrap">
-        <div className={`rack-label${hovered ? ' is-hot' : ''}`} style={{ ['--hue' as string]: hue }}>
-          <span className="rack-label__index">{String(index + 1).padStart(2, '0')}</span>
-          <span className="rack-label__name">{label}</span>
-          {sub ? <span className="rack-label__sub">{sub}</span> : null}
+      <Html position={[0, -1.95, 0]} center distanceFactor={9} className="mark-label-wrap">
+        <div className={`mark-label ${stateClass}`} style={{ ['--hue' as string]: hue }}>
+          <span className="mark-label__numeral">{NUMERALS[index]}</span>
+          <span className="mark-label__name">{label}</span>
+          {sub ? <span className="mark-label__sub">{sub}</span> : null}
+          <span className="mark-label__prompt">{awake ? `${PUZZLE.enter} →` : PUZZLE.strike}</span>
         </div>
       </Html>
     </group>
   );
 }
 
-function RackScene() {
+interface RackSceneProps {
+  struck: Set<string>;
+  onStrike: (slug: string) => void;
+}
+
+function RackScene({ struck, onStrike }: RackSceneProps) {
   const navigate = useNavigate();
   const geometry = useMemo(() => {
     const g = buildSwordGeometry({ bladeLength: 2.2 });
@@ -165,6 +204,7 @@ function RackScene() {
     return g;
   }, []);
   const { normalMap, roughnessMap } = useMemo(() => makeBrushedTextures(192, 768), []);
+  const solvedAll = struck.size >= BRANCHES.length;
 
   return (
     <>
@@ -188,10 +228,13 @@ function RackScene() {
             label={b.label}
             sub={b.sub}
             hue={b.hue}
+            struck={struck.has(b.slug)}
+            solvedAll={solvedAll}
             geometry={geometry}
             normalMap={normalMap}
             roughMap={roughnessMap}
-            onSelect={(slug) => navigate(`/services/${slug}`)}
+            onStrike={onStrike}
+            onEnter={(slug) => navigate(`/services/${slug}`)}
           />
         ))}
       </group>
@@ -209,18 +252,28 @@ export interface RackProps {
   low?: boolean;
 }
 
-export function Rack({ heading, low = false }: RackProps) {
+export function Rack({ low = false }: RackProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(false);
+  const [struck, setStruck] = useState<Set<string>>(() => new Set());
+
+  const onStrike = (slug: string) =>
+    setStruck((prev) => {
+      if (prev.has(slug)) return prev;
+      const next = new Set(prev);
+      next.add(slug);
+      return next;
+    });
+
+  const solved = struck.size >= BRANCHES.length;
 
   // pause the canvas loop when the rack is off-screen (perf)
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => setActive(entries[0]?.isIntersecting ?? false),
-      { rootMargin: '120px' },
-    );
+    const io = new IntersectionObserver((entries) => setActive(entries[0]?.isIntersecting ?? false), {
+      rootMargin: '120px',
+    });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -242,11 +295,25 @@ export function Rack({ heading, low = false }: RackProps) {
   }, []);
 
   return (
-    <section ref={sectionRef} className="rack-section">
+    <section ref={sectionRef} className={`rack-section${solved ? ' is-solved' : ''}`}>
       <div className="rack-heading">
-        <span className="rack-heading__eyebrow">FOUR BRANCHES · ONE FORGE</span>
-        <h2 className="rack-heading__title">{heading}</h2>
+        <span className="rack-heading__eyebrow">{solved ? PUZZLE.solvedEyebrow : PUZZLE.eyebrow}</span>
+        <h2 className="rack-heading__title">{solved ? PUZZLE.solvedTitle : PUZZLE.title}</h2>
+        <p className="rack-heading__hint">{solved ? '' : PUZZLE.hint}</p>
+
+        <div className="rack-counter" aria-label={`${PUZZLE.counter} ${struck.size} of ${BRANCHES.length}`}>
+          <span className="rack-counter__label">{PUZZLE.counter}</span>
+          <span className="rack-counter__pips" aria-hidden>
+            {BRANCHES.map((b) => (
+              <span key={b.slug} className={`rack-pip${struck.has(b.slug) ? ' is-lit' : ''}`} />
+            ))}
+          </span>
+          <span className="rack-counter__count">
+            {String(struck.size).padStart(2, '0')} / {String(BRANCHES.length).padStart(2, '0')}
+          </span>
+        </div>
       </div>
+
       <div className="rack-canvas-wrap">
         <Canvas
           frameloop={active ? 'always' : 'never'}
@@ -258,7 +325,7 @@ export function Rack({ heading, low = false }: RackProps) {
             gl.toneMappingExposure = 1.0;
           }}
         >
-          <RackScene />
+          <RackScene struck={struck} onStrike={onStrike} />
         </Canvas>
       </div>
     </section>

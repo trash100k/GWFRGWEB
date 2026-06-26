@@ -29,6 +29,8 @@ export interface ForgeState {
   camDolly: number;
   /** small camera orbit angle (radians) for parallax. */
   camOrbit: number;
+  /** 0..1 overall scrolljack progress (written by the master ScrollTrigger). */
+  scroll: number;
 }
 
 export const forge: ForgeState = {
@@ -44,6 +46,7 @@ export const forge: ForgeState = {
   shock: 0,
   camDolly: 0,
   camOrbit: 0,
+  scroll: 0,
 };
 
 /** Snap straight to the final forged state (reduced-motion / perf fallback). */
@@ -60,6 +63,7 @@ export function setForgeFinal(): void {
   forge.shock = 0;
   forge.camDolly = 0.5;
   forge.camOrbit = 0.5;
+  forge.scroll = 1;
 }
 
 /** Reset to the pitch-black void (sequence start). */
@@ -76,4 +80,5 @@ export function setForgeStart(): void {
   forge.shock = 0;
   forge.camDolly = 0;
   forge.camOrbit = 0;
+  forge.scroll = 0;
 }

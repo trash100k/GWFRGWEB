@@ -58,4 +58,65 @@ export const COPY = {
   sub: "Business owners don't need Artificial Intelligence.",
   cta: 'POINT THE SWORD',
   rackHeading: 'Point the sword. Pick the branch.',
+  scrollHint: 'SCROLL TO FORGE',
+} as const;
+
+/**
+ * Scroll-telling chapters. As the visitor scrolls, the forge sequence is
+ * scrubbed (scrolljacked) and these captions crossfade + parallax through the
+ * four acts. `at` is the scroll-progress centre (0..1) where the caption peaks.
+ */
+export interface Chapter {
+  id: string;
+  at: number;
+  numeral: string;
+  kicker: string;
+  line: string;
+}
+
+export const CHAPTERS: Chapter[] = [
+  {
+    id: 'void',
+    at: 0.05,
+    numeral: 'I',
+    kicker: 'THE DARK',
+    line: 'Before the work, only the dark — and a single ember, waiting to be asked.',
+  },
+  {
+    id: 'pour',
+    at: 0.34,
+    numeral: 'II',
+    kicker: 'THE POUR',
+    line: 'Heat answers. Metal moves. The shape argues itself into being.',
+  },
+  {
+    id: 'cool',
+    at: 0.62,
+    numeral: 'III',
+    kicker: 'THE COOLING',
+    line: 'Patience is the edge. White-hot surrenders, slowly, into steel.',
+  },
+  {
+    id: 'mark',
+    at: 0.9,
+    numeral: 'IV',
+    kicker: 'THE MARK',
+    line: 'Struck once. Named forever.',
+  },
+];
+
+/**
+ * The discovery puzzle that replaces the plain menu. The four branches sleep in
+ * the steel as dormant marks; the visitor must strike each to wake it (revealing
+ * its name), and waking all four opens the forge.
+ */
+export const PUZZLE = {
+  eyebrow: 'FOUR MARKS · ONE FORGE',
+  title: 'Four marks sleep in the steel.',
+  hint: 'Strike a mark to wake it. Wake all four to open the forge.',
+  strike: 'STRIKE',
+  enter: 'ENTER',
+  counter: 'MARKS STRUCK',
+  solvedEyebrow: 'THE FORGE IS OPEN',
+  solvedTitle: 'Point the sword. Pick the branch.',
 } as const;
