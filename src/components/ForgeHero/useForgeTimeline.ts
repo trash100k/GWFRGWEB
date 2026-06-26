@@ -12,6 +12,7 @@ import { TIMING } from './config';
 
 export interface OverlayRefs {
   wordmark: RefObject<HTMLHeadingElement | null>;
+  ornament: RefObject<HTMLDivElement | null>;
   tagline: RefObject<HTMLParagraphElement | null>;
   sub: RefObject<HTMLParagraphElement | null>;
   cta: RefObject<HTMLDivElement | null>;
@@ -31,12 +32,13 @@ export function useForgeTimeline(refs: OverlayRefs, opts: ForgeTimelineOptions =
   useEffect(() => {
     const els = {
       wordmark: refs.wordmark.current,
+      ornament: refs.ornament.current,
       tagline: refs.tagline.current,
       sub: refs.sub.current,
       cta: refs.cta.current,
       scrollHint: refs.scrollHint.current,
     };
-    const overlay = [els.wordmark, els.tagline, els.sub, els.cta, els.scrollHint].filter(
+    const overlay = [els.wordmark, els.ornament, els.tagline, els.sub, els.cta, els.scrollHint].filter(
       Boolean,
     ) as HTMLElement[];
 
@@ -60,9 +62,21 @@ export function useForgeTimeline(refs: OverlayRefs, opts: ForgeTimelineOptions =
     const tl = gsap.timeline({ defaults: { ease: 'none' }, onComplete: () => onLockIn?.() });
     tlRef.current = tl;
 
+    // verification scrub hook (inert in prod)
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('probe')) {
+      const w = window as unknown as { __tl: gsap.core.Timeline; __tlCount: number };
+      w.__tl = tl;
+      w.__tlCount = (w.__tlCount || 0) + 1;
+    }
+
     // ACT 1 — THE VOID: a single ember breathes in.
     tl.to(forge, { emberPulse: 1, duration: TIMING.voidIn, ease: 'sine.inOut' }, 0);
     tl.to(forge, { haze: 1, duration: 0.6 }, 0);
+
+    // Camera: slow dolly-in + gentle orbit across the whole forging.
+    const total = TIMING.voidIn + TIMING.pour + coolDuration;
+    tl.to(forge, { camDolly: 1, duration: total, ease: 'power1.inOut' }, 0);
+    tl.to(forge, { camOrbit: 1, duration: total + TIMING.mark, ease: 'sine.inOut' }, 0);
 
     // ACT 2 — THE POUR: molten metal extrudes into the blade shape.
     tl.to(
@@ -77,6 +91,14 @@ export function useForgeTimeline(refs: OverlayRefs, opts: ForgeTimelineOptions =
     tl.to(forge, { cool: 1, duration: coolDuration, ease: 'power2.inOut' }, coolStart);
     tl.to(forge, { displace: 0, duration: coolDuration * 0.92, ease: 'power3.in' }, coolStart);
     tl.to(forge, { haze: 0.22, duration: coolDuration, ease: 'power1.in' }, coolStart);
+    // quench steam rises mid-cool; etched knotwork keeps a living ember as it darkens.
+    tl.fromTo(
+      forge,
+      { steam: 0 },
+      { steam: 1, duration: coolDuration * 0.95, ease: 'power1.in' },
+      coolStart + coolDuration * 0.22,
+    );
+    tl.to(forge, { knotGlow: 1, duration: coolDuration * 0.7, ease: 'power2.in' }, coolStart + coolDuration * 0.4);
 
     // ACT 4 — THE MARK: lock-in settle, spark burst, headline resolves.
     const markStart = coolStart + coolDuration;
@@ -87,7 +109,11 @@ export function useForgeTimeline(refs: OverlayRefs, opts: ForgeTimelineOptions =
       { spark: 1, duration: 0.9, ease: 'power2.out' },
       markStart - 0.05,
     );
+    // shockwave ripple punches out on lock-in
+    tl.fromTo(forge, { shock: 0 }, { shock: 1, duration: 1.1, ease: 'power2.out' }, markStart);
     tl.to(forge, { haze: 0, duration: 1.0, ease: 'sine.out' }, markStart);
+    // camera pulls back from the close cooling shot to the hero framing
+    tl.to(forge, { camDolly: 0.5, duration: 1.3, ease: 'power2.inOut' }, markStart);
 
     if (els.wordmark) {
       tl.to(
@@ -105,6 +131,8 @@ export function useForgeTimeline(refs: OverlayRefs, opts: ForgeTimelineOptions =
     }
     if (els.tagline)
       tl.to(els.tagline, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, markStart + 0.25);
+    if (els.ornament)
+      tl.to(els.ornament, { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, markStart + 0.4);
     if (els.sub)
       tl.to(els.sub, { opacity: 0.86, y: 0, duration: 0.6, ease: 'power2.out' }, markStart + 0.45);
     if (els.cta)

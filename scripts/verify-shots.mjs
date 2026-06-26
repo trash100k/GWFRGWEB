@@ -23,38 +23,41 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 
 await page.goto(BASE + '/?probe', { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => !!window.__forge, null, { timeout: 15000 });
+await page.waitForFunction(() => !!window.__tl, null, { timeout: 15000 });
 
 const get = () => page.evaluate(() => ({ ...window.__forge }));
-// monotonic thresholds (emberPulse, bladeReveal, cool only rise) → screenshot the
-// instant we cross, before the value advances much. Avoids racing narrow bands.
-const waitCross = (pred, timeout = 15000) =>
-  page.waitForFunction(pred, null, { timeout, polling: 30 });
+// Deterministic: pause the GSAP timeline and scrub to an exact second, then let
+// a couple of frames render (software GL is slow) before the screenshot.
+const scrub = async (t) => {
+  await page.evaluate((tt) => {
+    window.__tl.pause();
+    window.__tl.time(tt);
+  }, t);
+  await page.waitForTimeout(450);
+};
 
-// ACT 1 — void: ember breathing in, blade not yet revealed
-await waitCross(() => window.__forge.emberPulse > 0.5 && window.__forge.bladeReveal < 0.05);
+await scrub(1.0); // ACT 1 — void
 await page.screenshot({ path: `${OUT}/act1-void.png` });
 console.log('act1-void', await get());
 
-// ACT 2 — pour: blade extruding, still molten
-await waitCross(() => window.__forge.bladeReveal > 0.5);
+await scrub(4.0); // ACT 2 — pour
 await page.screenshot({ path: `${OUT}/act2-pour.png` });
 console.log('act2-pour', await get());
 
-// ACT 3 — cooling: the centerpiece, caught just past the midpoint
-await waitCross(() => window.__forge.cool > 0.45);
+await scrub(6.6); // ACT 3 — cooling centerpiece (camera pushed in)
 await page.screenshot({ path: `${OUT}/act3-cooling.png` });
 console.log('act3-cooling', await get());
 
-// ACT 4 — mark: fully cooled + spark burst (the burst is brief; sample around it)
-await waitCross(() => window.__forge.cool > 0.97);
-await page.waitForTimeout(180);
+await scrub(8.4); // ACT 4 — mark / lock-in
 await page.screenshot({ path: `${OUT}/act4-mark.png` });
 console.log('act4-mark', await get());
 
-// settled hero
-await page.waitForTimeout(1200);
+await scrub(9.6); // settled hero
+await page.waitForTimeout(300);
 await page.screenshot({ path: `${OUT}/hero-final.png` });
+
+// resume so the rack scroll behaves normally
+await page.evaluate(() => window.__tl.resume());
 
 // ACT 5 — rack
 await page.evaluate(() => window.scrollTo({ top: window.innerHeight * 1.5, behavior: 'instant' }));

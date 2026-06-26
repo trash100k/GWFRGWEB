@@ -35,6 +35,21 @@ export function Overlay({ refs, onCta }: OverlayProps) {
         <p ref={refs.tagline} className="forge-tagline">
           {COPY.tagline}
         </p>
+        <div ref={refs.ornament} className="forge-ornament" aria-hidden>
+          <span className="forge-ornament__line" />
+          <svg className="forge-ornament__mark" viewBox="0 0 48 48" fill="none">
+            <g stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              {[0, 120, 240].map((a) => (
+                <path
+                  key={a}
+                  transform={`rotate(${a} 24 24)`}
+                  d="M24 24 C 24 16, 33 15, 33 22 C 33 27, 27 28, 26 23"
+                />
+              ))}
+            </g>
+          </svg>
+          <span className="forge-ornament__line" />
+        </div>
         <p ref={refs.sub} className="forge-sub">
           {COPY.sub}
         </p>

@@ -21,9 +21,15 @@ export interface BladeUniforms {
   uRim: { value: number };
   uEmberColor: { value: THREE.Color };
   uRoughMap: { value: THREE.Texture | null };
+  uInlay: { value: THREE.Texture | null };
+  uInlayRepeat: { value: number };
+  uKnotGlow: { value: number };
 }
 
-export function createBladeUniforms(roughMap: THREE.Texture | null): BladeUniforms {
+export function createBladeUniforms(
+  roughMap: THREE.Texture | null,
+  inlayMask: THREE.Texture | null,
+): BladeUniforms {
   return {
     uTime: { value: 0 },
     uCool: { value: 0 },
@@ -36,6 +42,9 @@ export function createBladeUniforms(roughMap: THREE.Texture | null): BladeUnifor
     uRim: { value: 1.0 },
     uEmberColor: { value: new THREE.Color(FORGE.emberHot) },
     uRoughMap: { value: roughMap },
+    uInlay: { value: inlayMask },
+    uInlayRepeat: { value: 5.0 },
+    uKnotGlow: { value: 0 },
   };
 }
 
@@ -65,9 +74,11 @@ export const BladeMaterial = forwardRef<THREE.Material, BladeMaterialProps>(func
       roughness={0.34}
       normalMap={low ? null : normalMap}
       normalScale={normalScale}
-      anisotropy={low ? 0 : 0.7}
+      anisotropy={low ? 0 : 0.9}
       anisotropyRotation={Math.PI * 0.5}
-      envMapIntensity={1.0}
+      clearcoat={low ? 0 : 0.5}
+      clearcoatRoughness={0.32}
+      envMapIntensity={1.15}
       side={THREE.DoubleSide}
       dithering
     />

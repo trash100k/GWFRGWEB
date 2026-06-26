@@ -19,6 +19,16 @@ export interface ForgeState {
   haze: number;
   /** small settle rotation offset applied on lock-in (radians). */
   settle: number;
+  /** 0..1 residual ember glow lingering in the etched knotwork once cold. */
+  knotGlow: number;
+  /** 0..1 quench-steam burst envelope at the cooling moment. */
+  steam: number;
+  /** 0..1 shockwave-ripple envelope fired on lock-in. */
+  shock: number;
+  /** 0..1 camera dolly-in progress through the acts. */
+  camDolly: number;
+  /** small camera orbit angle (radians) for parallax. */
+  camOrbit: number;
 }
 
 export const forge: ForgeState = {
@@ -29,6 +39,11 @@ export const forge: ForgeState = {
   spark: 0,
   haze: 0,
   settle: 0,
+  knotGlow: 0,
+  steam: 0,
+  shock: 0,
+  camDolly: 0,
+  camOrbit: 0,
 };
 
 /** Snap straight to the final forged state (reduced-motion / perf fallback). */
@@ -40,6 +55,11 @@ export function setForgeFinal(): void {
   forge.spark = 0;
   forge.haze = 0;
   forge.settle = 0;
+  forge.knotGlow = 1;
+  forge.steam = 0;
+  forge.shock = 0;
+  forge.camDolly = 0.5;
+  forge.camOrbit = 0.5;
 }
 
 /** Reset to the pitch-black void (sequence start). */
@@ -51,4 +71,9 @@ export function setForgeStart(): void {
   forge.spark = 0;
   forge.haze = 1;
   forge.settle = 0;
+  forge.knotGlow = 0;
+  forge.steam = 0;
+  forge.shock = 0;
+  forge.camDolly = 0;
+  forge.camOrbit = 0;
 }

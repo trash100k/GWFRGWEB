@@ -102,6 +102,9 @@ uniform float uEmissiveBoost;
 uniform float uRim;
 uniform vec3  uEmberColor;
 uniform sampler2D uRoughMap;
+uniform sampler2D uInlay;
+uniform float uInlayRepeat;
+uniform float uKnotGlow;
 varying vec3 vObjPos;
 varying vec3 vViewNormalC;
 varying vec3 vViewPosC;
@@ -124,14 +127,30 @@ void main() {
   float emis = 0.10 + 3.7 * pow(localHeat, 1.6);
   vec3 emissive = hot * emis * uEmissiveBoost;
 
+  // surface-tension glow line: a bright band travelling along the cooling front.
+  float front = smoothstep(0.34, 0.5, localHeat) * (1.0 - smoothstep(0.5, 0.66, localHeat));
+  emissive += vec3(1.0, 0.86, 0.62) * front * 1.7 * uEmissiveBoost;
+
   // hot fresnel rim — fades as it cools but leaves a faint warm edge.
   float fres = pow(1.0 - max(dot(normalize(vViewNormalC), normalize(-vViewPosC)), 0.0), 3.1);
   emissive += uEmberColor * fres * (0.14 + 0.86 * localHeat) * uRim;
 
+  // ---- Celtic engraving (blade fuller only; hilt is y > 0) ----
+  float bladeRegion = smoothstep(0.04, -0.04, vObjPos.y);
+  float knot = texture2D(uInlay, vec2(vUvC.x, vUvC.y * uInlayRepeat)).r * bladeRegion;
+  // the knot runs hotter than the body and cools LAST
+  float knotHeat = clamp(localHeat * 1.18 + 0.06, 0.0, 1.0);
+  emissive += heatColor(knotHeat) * (0.35 + 5.4 * pow(knotHeat, 1.4)) * knot * uEmissiveBoost;
+  // residual ember pulse lingering in the etched lines once cold
+  float pulse = 0.10 + 0.10 * sin(uTime * 1.6);
+  emissive += uEmberColor * knot * pulse * (1.0 - localHeat) * uKnotGlow;
+
   csm_Emissive = emissive;
-  // brushed micro-roughness from the procedural map; liquid reads glossier.
-  float brushed = texture2D(uRoughMap, vUvC).r;
-  csm_Roughness = mix(brushed, 0.11, localHeat);
+
+  // brushed micro-roughness; liquid reads glossier; etched grooves read rougher when cold.
+  float brushed = texture2D(uRoughMap, vec2(vUvC.x, vUvC.y * 6.0)).r;
+  float baseRough = mix(brushed, 0.11, localHeat);
+  csm_Roughness = mix(baseRough, 0.66, knot * (1.0 - localHeat) * 0.8);
   csm_Metalness = mix(1.0, 0.62, localHeat);
 }
 `;

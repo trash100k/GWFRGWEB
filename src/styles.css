@@ -125,8 +125,35 @@ button {
   padding-left: 0.24em;
 }
 
+.forge-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1.1rem auto 0;
+  width: min(420px, 70vw);
+  color: var(--ember);
+  opacity: 0;
+}
+
+.forge-ornament__line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ember) 70%, transparent));
+}
+
+.forge-ornament__line:last-child {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 70%, transparent), transparent);
+}
+
+.forge-ornament__mark {
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 0 8px rgba(212, 102, 26, 0.6));
+}
+
 .forge-sub {
-  margin: 1.5rem auto 0;
+  margin: 1.3rem auto 0;
   max-width: 36ch;
   font-size: clamp(0.95rem, 1.6vw, 1.15rem);
   font-weight: 400;

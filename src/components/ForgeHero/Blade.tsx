@@ -1,8 +1,8 @@
 // The hero blade. GLB-first: loads the baked /models/sword.glb and applies the
 // CSM cooling material to it; if the asset is missing/unsupported, an error
 // boundary falls back to the identical procedural geometry. All per-frame
-// animation (cooling, wobble, pour reveal, lock-in settle) is driven here from
-// the forge state singleton — no React re-renders in the hot path.
+// animation (cooling, wobble, pour reveal, lock-in settle, knot glow) is driven
+// here from the forge state singleton — no React re-renders in the hot path.
 
 import { Component, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
@@ -10,13 +10,15 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
-import { buildSwordGeometry } from './swordGeometry';
+import { buildSwordGeometry, swordMetrics } from './swordGeometry';
 import { BladeMaterial, createBladeUniforms } from './BladeMaterial';
-import { makeBrushedTextures } from './textures';
+import { makeBrushedTextures, makeInlayTextures, makeTriskeleTexture } from './textures';
 import { forge } from './forgeState';
 import { controls } from './controls';
+import { FORGE } from './config';
 
 const GLB_URL = `${import.meta.env.BASE_URL}models/sword.glb`;
+const METRICS = swordMetrics();
 
 // Final hero resting pose — angled, point down, hero-lit.
 const HERO_ROT_Z = -0.26;
@@ -31,12 +33,24 @@ interface BladeMeshProps extends BladeProps {
   geometry: THREE.BufferGeometry;
   normalMap: THREE.Texture | null;
   roughMap: THREE.Texture | null;
+  inlayMask: THREE.Texture | null;
+  triskele: THREE.Texture;
 }
 
-function BladeMesh({ geometry, normalMap, roughMap, low = false }: BladeMeshProps) {
+function BladeMesh({ geometry, normalMap, roughMap, inlayMask, triskele, low = false }: BladeMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
   const revealRef = useRef<THREE.Group>(null);
-  const uniforms = useMemo(() => createBladeUniforms(roughMap), [roughMap]);
+  const triRefs = useRef<THREE.MeshStandardMaterial[]>([]);
+  const uniforms = useMemo(() => createBladeUniforms(roughMap, inlayMask), [roughMap, inlayMask]);
+
+  // tile the brushed normal down the (0..1) blade length
+  useMemo(() => {
+    if (normalMap) {
+      normalMap.wrapT = THREE.RepeatWrapping;
+      normalMap.repeat.set(1, 6);
+      normalMap.needsUpdate = true;
+    }
+  }, [normalMap]);
 
   // normalize the cooling front to the blade's actual vertical extent
   useMemo(() => {
@@ -51,22 +65,30 @@ function BladeMesh({ geometry, normalMap, roughMap, low = false }: BladeMeshProp
     uniforms.uTime.value = t;
     uniforms.uCool.value = forge.cool;
     uniforms.uDisplace.value = forge.displace;
+    uniforms.uKnotGlow.value = forge.knotGlow;
     // live leva tweaks
     uniforms.uEmissiveBoost.value = controls.emissiveBoost;
     uniforms.uDispAmp.value = controls.displaceAmp;
     uniforms.uEmberColor.value.set(controls.emberColor);
 
+    // pommel triskele: glows molten while hot, settles to a residual ember pulse
+    const triHot = (1 - forge.cool) * 4.5;
+    const triResidual = forge.knotGlow * (0.5 + 0.3 * Math.sin(t * 1.6));
+    const triInt = triHot + triResidual;
+    for (const m of triRefs.current) if (m) m.emissiveIntensity = triInt;
+
     if (revealRef.current) {
-      // ACT 2 — blade extrudes/pours out of the guard
       revealRef.current.scale.y = Math.max(0.0001, forge.bladeReveal);
     }
     if (groupRef.current) {
-      // hold final hero pose; add a small damped settle wobble on lock-in
       const settle = forge.settle;
       groupRef.current.rotation.z = HERO_ROT_Z + Math.sin(settle * Math.PI * 3.0) * 0.05 * settle;
       groupRef.current.rotation.x = HERO_ROT_X;
     }
   });
+
+  const decalR = METRICS.pommelRadius * 0.82;
+  const decalZ = METRICS.pommelThick * 0.5 + 0.004;
 
   return (
     <group ref={groupRef} position={[0, HERO_POS_Y, 0]} rotation={[HERO_ROT_X, 0, HERO_ROT_Z]}>
@@ -74,12 +96,35 @@ function BladeMesh({ geometry, normalMap, roughMap, low = false }: BladeMeshProp
         <mesh geometry={geometry} castShadow={false} receiveShadow={false}>
           <BladeMaterial uniforms={uniforms} normalMap={normalMap} low={low} />
         </mesh>
+
+        {/* pommel triskele decals (front + back) */}
+        {[1, -1].map((s, i) => (
+          <mesh
+            key={s}
+            position={[0, METRICS.pommelY, s * decalZ]}
+            rotation={[0, s === 1 ? 0 : Math.PI, 0]}
+          >
+            <circleGeometry args={[decalR, 40]} />
+            <meshStandardMaterial
+              ref={(m) => {
+                if (m) triRefs.current[i] = m;
+              }}
+              color="#15100c"
+              metalness={1}
+              roughness={0.4}
+              emissive={FORGE.emberHot}
+              emissiveMap={triskele}
+              emissiveIntensity={0}
+              toneMapped
+            />
+          </mesh>
+        ))}
       </group>
     </group>
   );
 }
 
-function GlbBlade({ normalMap, roughMap, low }: Omit<BladeMeshProps, 'geometry'>) {
+function GlbBlade(props: Omit<BladeMeshProps, 'geometry'>) {
   const { scene } = useGLTF(GLB_URL);
   const geometry = useMemo(() => {
     let g: THREE.BufferGeometry | null = null;
@@ -91,12 +136,12 @@ function GlbBlade({ normalMap, roughMap, low }: Omit<BladeMeshProps, 'geometry'>
     return g;
   }, [scene]);
 
-  return <BladeMesh geometry={geometry} normalMap={normalMap} roughMap={roughMap} low={low} />;
+  return <BladeMesh geometry={geometry} {...props} />;
 }
 
-function ProceduralBlade({ normalMap, roughMap, low }: Omit<BladeMeshProps, 'geometry'>) {
+function ProceduralBlade(props: Omit<BladeMeshProps, 'geometry'>) {
   const geometry = useMemo(() => buildSwordGeometry(), []);
-  return <BladeMesh geometry={geometry} normalMap={normalMap} roughMap={roughMap} low={low} />;
+  return <BladeMesh geometry={geometry} {...props} />;
 }
 
 // Falls back to the procedural blade if the GLB fails to load.
@@ -118,12 +163,20 @@ export function Blade({ low = false }: BladeProps) {
     () => makeBrushedTextures(low ? 128 : 256, low ? 512 : 1024),
     [low],
   );
+  const inlay = useMemo(() => makeInlayTextures(low ? 96 : 160, low ? 768 : 1280), [low]);
+  const triskele = useMemo(() => makeTriskeleTexture(low ? 128 : 256), [low]);
+
+  const shared = {
+    normalMap,
+    roughMap: roughnessMap,
+    inlayMask: inlay.mask,
+    triskele,
+    low,
+  };
 
   return (
-    <GlbBoundary
-      fallback={<ProceduralBlade normalMap={normalMap} roughMap={roughnessMap} low={low} />}
-    >
-      <GlbBlade normalMap={normalMap} roughMap={roughnessMap} low={low} />
+    <GlbBoundary fallback={<ProceduralBlade {...shared} />}>
+      <GlbBlade {...shared} />
     </GlbBoundary>
   );
 }
